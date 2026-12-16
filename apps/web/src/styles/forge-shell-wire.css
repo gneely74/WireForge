@@ -153,6 +153,127 @@ html.forge-shell-active[data-theme="modern"] .text-white:not([class*="bg-"]) {
   color: var(--ink) !important;
 }
 
+/* Light-theme WCAG AA/AAA badge surfaces and darkened semantic inks */
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-emerald-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-emerald-950"] {
+  background-color: #dcfce7 !important;
+  border-color: #86efac !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-red-950"],
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-rose-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-red-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-rose-950"] {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-blue-950"],
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-sky-950"],
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-cyan-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-blue-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-sky-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-cyan-950"] {
+  background-color: #dbeafe !important;
+  border-color: #93c5fd !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-indigo-950"],
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-purple-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-indigo-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-purple-950"] {
+  background-color: #ede9fe !important;
+  border-color: #c4b5fd !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-amber-950"],
+html.forge-shell-active[data-theme="modern"] [class*="bg-amber-950"] {
+  background-color: #fef3c7 !important;
+  border-color: #fcd34d !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-emerald-950"].text-white,
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-red-950"].text-white,
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-rose-950"].text-white,
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-blue-950"].text-white,
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-amber-950"].text-white,
+html.forge-shell-active[data-theme="morningstar"] [class*="bg-purple-950"].text-white,
+html.forge-shell-active[data-theme="modern"] [class*="bg-emerald-950"].text-white,
+html.forge-shell-active[data-theme="modern"] [class*="bg-red-950"].text-white,
+html.forge-shell-active[data-theme="modern"] [class*="bg-rose-950"].text-white,
+html.forge-shell-active[data-theme="modern"] [class*="bg-blue-950"].text-white,
+html.forge-shell-active[data-theme="modern"] [class*="bg-amber-950"].text-white,
+html.forge-shell-active[data-theme="modern"] [class*="bg-purple-950"].text-white {
+  color: var(--ink) !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="text-emerald-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-emerald-400"],
+html.forge-shell-active[data-theme="morningstar"] .text-teal-400,
+html.forge-shell-active[data-theme="morningstar"] .text-emerald-500,
+html.forge-shell-active[data-theme="modern"] [class*="text-emerald-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-emerald-400"],
+html.forge-shell-active[data-theme="modern"] .text-teal-400,
+html.forge-shell-active[data-theme="modern"] .text-emerald-500 {
+  color: #15803d !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="text-red-200"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-red-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-red-400"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-rose-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-rose-400"],
+html.forge-shell-active[data-theme="modern"] [class*="text-red-200"],
+html.forge-shell-active[data-theme="modern"] [class*="text-red-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-red-400"],
+html.forge-shell-active[data-theme="modern"] [class*="text-rose-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-rose-400"] {
+  color: #b91c1c !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="text-amber-100"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-amber-200"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-amber-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-amber-400"],
+html.forge-shell-active[data-theme="morningstar"] .text-yellow-400,
+html.forge-shell-active[data-theme="modern"] [class*="text-amber-100"],
+html.forge-shell-active[data-theme="modern"] [class*="text-amber-200"],
+html.forge-shell-active[data-theme="modern"] [class*="text-amber-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-amber-400"],
+html.forge-shell-active[data-theme="modern"] .text-yellow-400 {
+  color: #92400e !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="text-blue-200"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-blue-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-blue-400"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-sky-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-sky-400"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-cyan-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-cyan-400"],
+html.forge-shell-active[data-theme="modern"] [class*="text-blue-200"],
+html.forge-shell-active[data-theme="modern"] [class*="text-blue-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-blue-400"],
+html.forge-shell-active[data-theme="modern"] [class*="text-sky-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-sky-400"],
+html.forge-shell-active[data-theme="modern"] [class*="text-cyan-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-cyan-400"] {
+  color: #1d4ed8 !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] [class*="text-indigo-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-indigo-400"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-purple-300"],
+html.forge-shell-active[data-theme="morningstar"] [class*="text-purple-400"],
+html.forge-shell-active[data-theme="morningstar"] .text-fuchsia-400,
+html.forge-shell-active[data-theme="modern"] [class*="text-indigo-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-indigo-400"],
+html.forge-shell-active[data-theme="modern"] [class*="text-purple-300"],
+html.forge-shell-active[data-theme="modern"] [class*="text-purple-400"],
+html.forge-shell-active[data-theme="modern"] .text-fuchsia-400 {
+  color: #6d28d9 !important;
+}
+
 .forge-global-strip {
   position: relative;
   z-index: 950;
