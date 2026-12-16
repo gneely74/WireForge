@@ -48,6 +48,23 @@ function loadWirePrefs(): WirePrefs {
   return { theme: "bloomberg", density: "compact" };
 }
 
+function isGlobalForgeShellActive(): boolean {
+  try {
+    const q = new URL(window.location.href).searchParams.get("FORGE_UI_SHELL");
+    if (q === "0" || q === "false") return false;
+    if (q === "1" || q === "true") return true;
+  } catch {
+    // Ignore malformed location URLs in non-browser harnesses.
+  }
+  try {
+    const stored = window.localStorage.getItem("forge-ui:flag:FORGE_UI_SHELL");
+    if (stored === "0" || stored === "false") return false;
+  } catch {
+    // Ignore restricted localStorage access.
+  }
+  return true;
+}
+
 /** Props accepted by {@link ForgeWireSurface}. */
 export interface ForgeWireSurfaceProps {
   /** Authentic WebSocket connection state from `useWireWebSocket()`. */
@@ -77,6 +94,10 @@ export const ForgeWireSurface: React.FC<ForgeWireSurfaceProps> = ({
   }, [prefs]);
 
   const isDark = prefs.theme === "bloomberg" || prefs.theme === "cyber";
+
+  if (isGlobalForgeShellActive()) {
+    return <>{children}</>;
+  }
 
   return (
     <div
