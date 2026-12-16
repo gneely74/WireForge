@@ -103,17 +103,33 @@ export type MarketSignal = z.infer<typeof MarketSignalSchema>;
 // ==========================================
 // 4. CORPORATE & ECONOMIC CALENDARS
 // ==========================================
+export const CalendarTimingSchema = z.enum(["BMO", "AMC", "DURING", "EXACT", "UNKNOWN"]);
+export type CalendarTiming = z.infer<typeof CalendarTimingSchema>;
+
+export const CalendarConfidenceSchema = z.enum(["confirmed", "estimated"]);
+export type CalendarConfidence = z.infer<typeof CalendarConfidenceSchema>;
+
+export const CalendarImpactSchema = z.enum(["high", "medium", "low", "unknown"]);
+export type CalendarImpact = z.infer<typeof CalendarImpactSchema>;
+
 export const EarningsEventSchema = z.object({
   id: z.string(),
   ticker: z.string(),
   companyName: z.string(),
   date: z.string(), // YYYY-MM-DD
-  timing: z.enum(["BMO", "AMC", "DURING"]),
+  timing: CalendarTimingSchema,
+  exactTimestamp: z.string().nullable().optional(),
   epsEstimate: z.number().nullable().optional(),
   epsActual: z.number().nullable().optional(),
   revEstimate: z.string().nullable().optional(),
   revActual: z.string().nullable().optional(),
-  fiscalQuarter: z.string().default("Q3 2026"),
+  fiscalQuarter: z.string().nullable().optional(),
+  confidence: CalendarConfidenceSchema.optional(),
+  sourceProvider: z.string().nullable().optional(),
+  revision: z.number().int().optional(),
+  status: z.string().optional(),
+  verifiedAt: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
 });
 export type EarningsEvent = z.infer<typeof EarningsEventSchema>;
 
@@ -122,11 +138,18 @@ export const EconomicReleaseSchema = z.object({
   name: z.string(),
   country: z.string().default("US"),
   date: z.string(),
-  time: z.string(),
-  impact: NewsImpactSchema,
+  time: z.string().nullable(),
+  exactTimestamp: z.string().nullable().optional(),
+  impact: CalendarImpactSchema,
   actual: z.string().nullable().optional(),
   forecast: z.string().nullable().optional(),
   previous: z.string().nullable().optional(),
+  confidence: CalendarConfidenceSchema.optional(),
+  sourceProvider: z.string().nullable().optional(),
+  revision: z.number().int().optional(),
+  status: z.string().optional(),
+  verifiedAt: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
 });
 export type EconomicRelease = z.infer<typeof EconomicReleaseSchema>;
 

@@ -1,242 +1,302 @@
 /**
  * @file calendars-service.ts
- * @description Real-time corporate earnings and macroeconomic calendar aggregation service.
+ * @description Corporate earnings and macroeconomic calendar aggregation service for WireForge.
  *
- * Sourced directly from authentic live ecosystem backends:
- * - Macroeconomic Calendar: Trading Agent (/api/calendar/events on port 8080)
- * - Corporate Earnings Calendar: SEC EDGAR Tool (/api/earnings/calendar on port 4000)
- *
- * Strictly eliminates all synthetic, fake, or hardcoded calendar fixtures. If upstream
- * services are unreachable, returns structured, meaningful, actionable error responses.
+ * Sourced exclusively from the independent CalendarForge service (`/v1/events`), preserving
+ * confirmation evidence, timing precision (`BMO`, `AMC`, `DURING`, `EXACT`, `UNKNOWN`),
+ * original verification timestamps on cache hits, and explicit unavailability on outages.
  */
 
-import { EarningsEvent, EconomicRelease } from "@wireforge/shared";
+import {
+  type CalendarImpact,
+  type CalendarTiming,
+  type EarningsEvent,
+  type EconomicRelease,
+} from "@wireforge/shared";
+import {
+  CalendarForgeClient,
+  type CalendarForgeEventRecord,
+  globalCalendarForgeClient,
+} from "./calendarforge-client.js";
 
+/** Standard response envelope returned by WireForge calendar endpoints. */
 export interface CalendarQueryResult<T> {
   data: T[];
   count: number;
   source: string;
   updatedAt: string;
+  verifiedAt?: string | null;
+  expiresAt?: string | null;
+  coverageStatus?: string;
+  fromCache?: boolean;
   error?: string;
   message?: string;
   actionable?: string;
 }
 
+/**
+ * Safely parses a finite numeric value without coercing empty strings to `0` or producing `NaN`.
+ *
+ * @param val - Raw numeric or string input.
+ * @returns Finite number or `null`.
+ */
+function parseFiniteNumber(val: unknown): number | null {
+  if (val === null || val === undefined || val === "") return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
+/**
+ * Preserves non-empty string values including literal `"0"`.
+ *
+ * @param val - Raw scalar value.
+ * @returns String representation or `null`.
+ */
+function preserveStringValue(val: unknown): string | null {
+  if (val === null || val === undefined) return null;
+  const text = String(val).trim();
+  return text.length > 0 ? text : null;
+}
+
+/**
+ * Maps CalendarForge `timing_window` to WireForge's explicit `CalendarTiming` enum without
+ * coercing unknown values into `"DURING"`.
+ *
+ * @param timingWindow - Canonical timing window string from CalendarForge.
+ * @returns Mapped `CalendarTiming`.
+ */
+export function mapCalendarForgeTiming(timingWindow: string | null | undefined): CalendarTiming {
+  switch (timingWindow) {
+    case "before_open":
+      return "BMO";
+    case "after_close":
+      return "AMC";
+    case "during_session":
+      return "DURING";
+    case "exact":
+      return "EXACT";
+    default:
+      return "UNKNOWN";
+  }
+}
+
+/**
+ * Maps CalendarForge impact classification while keeping unknown values as `"unknown"`.
+ *
+ * @param rawImpact - Impact rating string.
+ * @returns Normalized `CalendarImpact`.
+ */
+function mapCalendarForgeImpact(rawImpact: string | null | undefined): CalendarImpact {
+  const lower = (rawImpact || "").trim().toLowerCase();
+  if (lower === "high" || lower === "medium" || lower === "low") {
+    return lower;
+  }
+  return "unknown";
+}
+
+/**
+ * Formats an exact UTC/ISO timestamp into a concise `HH:MM` ET label when supplied,
+ * returning `null` for date-only or unknown-timing economic releases.
+ *
+ * @param ev - Normalized CalendarForge economic event record.
+ * @returns Formatted `HH:MM` Eastern Time string, `"All Day"`, or `null`.
+ */
+function formatEconomicTime(ev: CalendarForgeEventRecord): string | null {
+  if (ev.timing_window === "all_day") return "All Day";
+  if (!ev.event_timestamp) return null;
+  const parsed = new Date(ev.event_timestamp);
+  if (Number.isNaN(parsed.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(parsed);
+  } catch {
+    return ev.event_timestamp.slice(11, 16) || null;
+  }
+}
+
+/**
+ * Service coordinating WireForge earnings and economic calendar queries against CalendarForge.
+ */
 export class CalendarsService {
-  private tradingAgentCandidates: string[];
-  private edgarCandidates: string[];
+  private readonly cfClient: CalendarForgeClient;
+  private readonly nowFn: () => Date;
 
-  // In-memory caches with 5-minute TTL
-  private cachedEconomic: { data: EconomicRelease[]; timestamp: number } | null = null;
-  private cachedEarnings: { data: EarningsEvent[]; timestamp: number } | null = null;
-  private readonly CACHE_TTL_MS = 5 * 60 * 1000;
-
-  constructor() {
-    const configuredTa = process.env.TRADING_AGENT_API_URL?.replace(/\/+$/, "");
-    this.tradingAgentCandidates = [
-      ...(configuredTa ? [configuredTa] : []),
-      "http://127.0.0.1:8080",
-      "http://192.168.74.102:8080",
-    ].filter((v, i, a) => a.indexOf(v) === i);
-
-    const configuredEdgar = process.env.EDGAR_API_URL?.replace(/\/+$/, "");
-    this.edgarCandidates = [
-      ...(configuredEdgar ? [configuredEdgar] : []),
-      "http://192.168.74.105:4000",
-      "http://127.0.0.1:4000",
-    ].filter((v, i, a) => a.indexOf(v) === i);
+  /**
+   * Constructs a `CalendarsService` instance.
+   *
+   * @param cfClient - CalendarForge client (defaults to global singleton).
+   * @param nowFn - Clock supplier for deterministic testing.
+   */
+  constructor(
+    cfClient: CalendarForgeClient = globalCalendarForgeClient,
+    nowFn: () => Date = () => new Date(),
+  ) {
+    this.cfClient = cfClient;
+    this.nowFn = nowFn;
   }
 
   /**
-   * Fetches authentic corporate earnings announcements scheduled within a rolling window.
+   * Fetches corporate earnings events from CalendarForge with explicit confirmation,
+   * timing precision, and original verification timestamp preservation on cache hits.
    *
-   * @param timing Optional filter for announcement timing ('BMO', 'AMC', 'DURING').
-   * @param ticker Optional ticker symbol filter.
-   * @returns Structured query result with authentic events or actionable error message.
+   * @param timing - Optional timing filter (`BMO`, `AMC`, `DURING`, `EXACT`, `UNKNOWN`).
+   * @param ticker - Optional uppercase ticker filter.
+   * @param forceRefresh - When `true`, bypasses local verified cache.
+   * @returns Structured query result with events or explicit unavailability diagnostics.
    */
   async getEarnings(
-    timing?: "BMO" | "AMC" | "DURING",
-    ticker?: string
+    timing?: CalendarTiming,
+    ticker?: string,
+    forceRefresh = false,
   ): Promise<CalendarQueryResult<EarningsEvent>> {
-    let allEvents: EarningsEvent[] = [];
-    let activeSource = "edgar-tool";
+    const start = this.nowFn();
+    const startDate = start.toISOString().slice(0, 10);
+    const endDate = new Date(start.getTime() + 30 * 86400000).toISOString().slice(0, 10);
 
-    // 1. Check in-memory cache
-    if (this.cachedEarnings && Date.now() - this.cachedEarnings.timestamp < this.CACHE_TTL_MS) {
-      allEvents = this.cachedEarnings.data;
-      activeSource = "edgar-tool:cache";
-    } else {
-      let fetchSuccess = false;
-      let lastError: Error | null = null;
+    const outcome = await this.cfClient.fetchEvents({
+      eventType: "earnings",
+      startDate,
+      endDate,
+      forceRefresh,
+    });
 
-      for (const baseUrl of this.edgarCandidates) {
-        try {
-          const res = await fetch(`${baseUrl}/api/earnings/calendar?days=30`, {
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.timeout(4000),
-          });
-
-          if (res.ok) {
-            const json: any = await res.json();
-            const events: EarningsEvent[] = [];
-
-            if (json.calendar && typeof json.calendar === "object") {
-              for (const [dateStr, items] of Object.entries(json.calendar as Record<string, any[]>)) {
-                if (!Array.isArray(items)) continue;
-                for (const item of items) {
-                  const rawTiming = item.time_of_day ? String(item.time_of_day).toUpperCase() : "DURING";
-                  const timingVal: "BMO" | "AMC" | "DURING" =
-                    rawTiming === "BMO" ? "BMO" : rawTiming === "AMC" ? "AMC" : "DURING";
-
-                  events.push({
-                    id: `earn-${item.ticker}-${dateStr}`,
-                    ticker: String(item.ticker).toUpperCase(),
-                    companyName: item.company_name || item.ticker,
-                    date: dateStr,
-                    timing: timingVal,
-                    epsEstimate:
-                      item.eps_estimate !== null && item.eps_estimate !== undefined
-                        ? Number(item.eps_estimate)
-                        : null,
-                    epsActual:
-                      item.eps_actual !== null && item.eps_actual !== undefined
-                        ? Number(item.eps_actual)
-                        : null,
-                    revEstimate: item.revenue_estimate ? String(item.revenue_estimate) : null,
-                    revActual: item.revenue_actual ? String(item.revenue_actual) : null,
-                    fiscalQuarter: item.fiscal_quarter || "Upcoming",
-                  });
-                }
-              }
-            }
-
-            allEvents = events;
-            this.cachedEarnings = { data: events, timestamp: Date.now() };
-            activeSource = `${baseUrl}/api/earnings/calendar`;
-            fetchSuccess = true;
-            break;
-          }
-        } catch (err: any) {
-          lastError = err;
-        }
-      }
-
-      if (!fetchSuccess) {
-        return {
-          data: [],
-          count: 0,
-          source: "unreachable",
-          updatedAt: new Date().toISOString(),
-          error: "EDGAR_EARNINGS_UNAVAILABLE",
-          message: `Unable to retrieve live earnings calendar from SEC EDGAR service (${lastError?.message || "connection failed"}).`,
-          actionable:
-            "Ensure the edgar-tool service is running on 192.168.74.105:4000 or set EDGAR_API_URL in your environment.",
-        };
-      }
+    if (!outcome.available) {
+      return {
+        data: [],
+        count: 0,
+        source: "unreachable",
+        updatedAt: outcome.verifiedAt ?? this.nowFn().toISOString(),
+        verifiedAt: outcome.verifiedAt,
+        expiresAt: outcome.expiresAt,
+        coverageStatus: outcome.coverageStatus,
+        error: "CALENDARFORGE_UNAVAILABLE",
+        message: `Unable to retrieve live earnings calendar from CalendarForge (${outcome.reason ?? "unavailable"}).`,
+        actionable: "Ensure CalendarForge is running and CALENDARFORGE_URL is configured.",
+      };
     }
 
-    let filtered = [...allEvents];
+    const mapped: EarningsEvent[] = outcome.events
+      .filter((ev) => ev.status !== "canceled")
+      .map((ev) => ({
+        id: ev.id,
+        ticker: (ev.issuer_symbol || ev.title).toUpperCase(),
+        companyName: ev.issuer_name || ev.issuer_symbol || ev.title,
+        date: ev.event_date,
+        timing: mapCalendarForgeTiming(ev.timing_window),
+        exactTimestamp: ev.event_timestamp,
+        epsEstimate: parseFiniteNumber(ev.eps_estimate),
+        epsActual: parseFiniteNumber(ev.eps_actual),
+        revEstimate: preserveStringValue(ev.revenue_estimate),
+        revActual: preserveStringValue(ev.revenue_actual),
+        fiscalQuarter: preserveStringValue(ev.fiscal_quarter),
+        confidence: ev.confidence,
+        sourceProvider: ev.source_provider,
+        revision: ev.current_revision,
+        status: ev.status,
+        verifiedAt: ev.verified_at,
+        expiresAt: ev.expires_at,
+      }));
+
+    let filtered = mapped;
     if (timing) {
       filtered = filtered.filter((e) => e.timing === timing);
     }
     if (ticker) {
-      const t = ticker.toUpperCase();
-      filtered = filtered.filter((e) => e.ticker === t);
+      const upper = ticker.trim().toUpperCase();
+      filtered = filtered.filter((e) => e.ticker === upper);
     }
 
+    const verifiedTs = outcome.verifiedAt ?? this.nowFn().toISOString();
     return {
       data: filtered,
       count: filtered.length,
-      source: activeSource,
-      updatedAt: new Date().toISOString(),
+      source: outcome.fromCache ? "calendarforge:cache" : "calendarforge",
+      updatedAt: verifiedTs,
+      verifiedAt: outcome.verifiedAt,
+      expiresAt: outcome.expiresAt,
+      coverageStatus: outcome.coverageStatus,
+      fromCache: outcome.fromCache,
     };
   }
 
   /**
-   * Fetches authentic macroeconomic events and releases from the Trading Agent calendar pipeline.
+   * Fetches macroeconomic releases from CalendarForge without coercing unknown impact
+   * or missing times into fabricated values.
    *
-   * @param impact Optional impact filter ('high', 'medium', 'low').
-   * @returns Structured query result with authentic releases or actionable error message.
+   * @param impact - Optional impact filter (`high`, `medium`, `low`, `unknown`).
+   * @param forceRefresh - When `true`, bypasses local verified cache.
+   * @returns Structured query result with releases or explicit unavailability diagnostics.
    */
-  async getEconomic(impact?: "high" | "medium" | "low"): Promise<CalendarQueryResult<EconomicRelease>> {
-    let allReleases: EconomicRelease[] = [];
-    let activeSource = "trading-agent";
+  async getEconomic(
+    impact?: CalendarImpact,
+    forceRefresh = false,
+  ): Promise<CalendarQueryResult<EconomicRelease>> {
+    const start = this.nowFn();
+    const startDate = start.toISOString().slice(0, 10);
+    const endDate = new Date(start.getTime() + 14 * 86400000).toISOString().slice(0, 10);
 
-    // 1. Check in-memory cache
-    if (this.cachedEconomic && Date.now() - this.cachedEconomic.timestamp < this.CACHE_TTL_MS) {
-      allReleases = this.cachedEconomic.data;
-      activeSource = "trading-agent:cache";
-    } else {
-      let fetchSuccess = false;
-      let lastError: Error | null = null;
+    const outcome = await this.cfClient.fetchEvents({
+      eventType: "economic",
+      startDate,
+      endDate,
+      forceRefresh,
+    });
 
-      for (const baseUrl of this.tradingAgentCandidates) {
-        try {
-          const res = await fetch(`${baseUrl}/api/calendar/events`, {
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.timeout(4000),
-          });
-
-          if (res.ok) {
-            const json: any = await res.json();
-            const rawEvents: any[] = json.events || [];
-
-            const releases: EconomicRelease[] = rawEvents.map((evt) => {
-              const rawImpact = (evt.impact || "").toLowerCase();
-              const impactLevel: "high" | "medium" | "low" =
-                rawImpact === "high" ? "high" : rawImpact === "low" ? "low" : "medium";
-
-              return {
-                id: evt.id || `eco-${evt.date_str}-${evt.title}`,
-                name: evt.title || "Economic Release",
-                country: evt.country === "USD" ? "US" : evt.country || "US",
-                date: evt.date_str || new Date(evt.date).toISOString().slice(0, 10),
-                time: evt.time_et || "TBD",
-                impact: impactLevel,
-                actual: evt.actual ?? null,
-                forecast: evt.forecast || null,
-                previous: evt.previous || null,
-              };
-            });
-
-            allReleases = releases;
-            this.cachedEconomic = { data: releases, timestamp: Date.now() };
-            activeSource = `${baseUrl}/api/calendar/events`;
-            fetchSuccess = true;
-            break;
-          }
-        } catch (err: any) {
-          lastError = err;
-        }
-      }
-
-      if (!fetchSuccess) {
-        return {
-          data: [],
-          count: 0,
-          source: "unreachable",
-          updatedAt: new Date().toISOString(),
-          error: "ECONOMIC_CALENDAR_UNAVAILABLE",
-          message: `Unable to retrieve macroeconomic releases from Trading Agent (${lastError?.message || "connection failed"}).`,
-          actionable:
-            "Ensure Trading Agent is running on port 8080 (http://192.168.74.102:8080) or configure TRADING_AGENT_API_URL.",
-        };
-      }
+    if (!outcome.available) {
+      return {
+        data: [],
+        count: 0,
+        source: "unreachable",
+        updatedAt: outcome.verifiedAt ?? this.nowFn().toISOString(),
+        verifiedAt: outcome.verifiedAt,
+        expiresAt: outcome.expiresAt,
+        coverageStatus: outcome.coverageStatus,
+        error: "CALENDARFORGE_UNAVAILABLE",
+        message: `Unable to retrieve macroeconomic calendar from CalendarForge (${outcome.reason ?? "unavailable"}).`,
+        actionable: "Ensure CalendarForge is running and CALENDARFORGE_URL is configured.",
+      };
     }
 
-    let filtered = [...allReleases];
-    if (impact) {
-      filtered = filtered.filter((r) => r.impact === impact);
-    }
+    const mapped: EconomicRelease[] = outcome.events
+      .filter((ev) => ev.status !== "canceled")
+      .map((ev) => ({
+        id: ev.id,
+        name: ev.title,
+        country: ev.country || "US",
+        date: ev.event_date,
+        time: formatEconomicTime(ev),
+        exactTimestamp: ev.event_timestamp,
+        impact: mapCalendarForgeImpact(ev.impact),
+        actual: preserveStringValue(ev.actual),
+        forecast: preserveStringValue(ev.forecast),
+        previous: preserveStringValue(ev.previous),
+        confidence: ev.confidence,
+        sourceProvider: ev.source_provider,
+        revision: ev.current_revision,
+        status: ev.status,
+        verifiedAt: ev.verified_at,
+        expiresAt: ev.expires_at,
+      }));
+
+    const filtered = impact ? mapped.filter((r) => r.impact === impact) : mapped;
+    const verifiedTs = outcome.verifiedAt ?? this.nowFn().toISOString();
 
     return {
       data: filtered,
       count: filtered.length,
-      source: activeSource,
-      updatedAt: new Date().toISOString(),
+      source: outcome.fromCache ? "calendarforge:cache" : "calendarforge",
+      updatedAt: verifiedTs,
+      verifiedAt: outcome.verifiedAt,
+      expiresAt: outcome.expiresAt,
+      coverageStatus: outcome.coverageStatus,
+      fromCache: outcome.fromCache,
     };
   }
 }
 
+/** Shared singleton calendar service for WireForge API routes. */
 export const globalCalendarsService = new CalendarsService();
-

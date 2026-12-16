@@ -191,10 +191,10 @@ export const CorporateCalendar: React.FC = () => {
             endpoint = `/v1/biotech/earnings?page=1${refreshParam}`;
             break;
           case "earnings":
-            endpoint = "/v1/calendars/earnings";
+            endpoint = `/v1/calendars/earnings${forceRefresh ? "?refresh=true" : ""}`;
             break;
           case "economic":
-            endpoint = "/v1/calendars/economic";
+            endpoint = `/v1/calendars/economic${forceRefresh ? "?refresh=true" : ""}`;
             break;
         }
 
@@ -261,7 +261,7 @@ export const CorporateCalendar: React.FC = () => {
 
         setViewStatus(view, {
           loading: false,
-          source: json.source || "Live Feed",
+          source: json.verifiedAt ? `${json.source || "Live Feed"} (verified ${json.verifiedAt})` : (json.source || "Live Feed"),
           error: undefined,
         });
       } catch (err: any) {
@@ -1252,6 +1252,7 @@ export const CorporateCalendar: React.FC = () => {
                   <tr>
                     <th className="py-2.5 px-3">Date</th>
                     <th className="py-2.5 px-3">Timing</th>
+                    <th className="py-2.5 px-3">Confidence</th>
                     <th className="py-2.5 px-3">Ticker</th>
                     <th className="py-2.5 px-3">Company</th>
                     <th className="py-2.5 px-3">Period</th>
@@ -1274,15 +1275,38 @@ export const CorporateCalendar: React.FC = () => {
                               ? "bg-amber-950/60 text-amber-300 border border-amber-800/40"
                               : e.timing === "AMC"
                               ? "bg-purple-950/60 text-purple-300 border border-purple-800/40"
+                              : e.timing === "EXACT"
+                              ? "bg-blue-950/60 text-blue-300 border border-blue-800/40"
                               : "bg-gray-800/60 text-gray-300 border border-gray-700/40"
                           }`}
                         >
-                          {e.timing === "BMO" ? "BEFORE OPEN" : e.timing === "AMC" ? "AFTER CLOSE" : "DURING MARKET"}
+                          {e.timing === "BMO"
+                            ? "BEFORE OPEN"
+                            : e.timing === "AMC"
+                            ? "AFTER CLOSE"
+                            : e.timing === "DURING"
+                            ? "DURING MARKET"
+                            : e.timing === "EXACT"
+                            ? (e.exactTimestamp || "EXACT TIME")
+                            : "Time unknown"}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            e.confidence === "confirmed"
+                              ? "bg-emerald-950/60 text-emerald-300 border border-emerald-800/40"
+                              : "bg-amber-950/50 text-amber-300 border border-amber-800/40"
+                          }`}
+                          title={e.sourceProvider || undefined}
+                        >
+                          {e.confidence === "confirmed" ? "Confirmed" : "Estimated"}
+                          {e.sourceProvider ? ` · ${e.sourceProvider}` : ""}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 font-bold text-white">${e.ticker}</td>
                       <td className="py-2.5 px-3 text-gray-300 font-sans">{e.companyName}</td>
-                      <td className="py-2.5 px-3 text-gray-400">{e.fiscalQuarter}</td>
+                      <td className="py-2.5 px-3 text-gray-400">{e.fiscalQuarter || "—"}</td>
                       <td className="py-2.5 px-3 text-right text-white">
                         {e.epsEstimate !== null && e.epsEstimate !== undefined ? `$${e.epsEstimate?.toFixed(2)}` : "—"}
                       </td>
@@ -1313,6 +1337,7 @@ export const CorporateCalendar: React.FC = () => {
                     <th className="py-2.5 px-3">Country</th>
                     <th className="py-2.5 px-3">Event</th>
                     <th className="py-2.5 px-3">Impact</th>
+                    <th className="py-2.5 px-3 text-right">Actual</th>
                     <th className="py-2.5 px-3 text-right">Forecast</th>
                     <th className="py-2.5 px-3 text-right">Prior</th>
                   </tr>
@@ -1321,7 +1346,7 @@ export const CorporateCalendar: React.FC = () => {
                   {economic.map((ec) => (
                     <tr key={ec.id} className="hover:bg-[#161d2b] transition-colors">
                       <td className="py-2.5 px-3 text-gray-400">{ec.date}</td>
-                      <td className="py-2.5 px-3 text-gray-400">{ec.time}</td>
+                      <td className="py-2.5 px-3 text-gray-400">{ec.time ?? "Time unknown"}</td>
                       <td className="py-2.5 px-3 text-gray-300">{ec.country}</td>
                       <td className="py-2.5 px-3 font-bold text-white font-sans">{ec.name}</td>
                       <td className="py-2.5 px-3">
@@ -1337,6 +1362,7 @@ export const CorporateCalendar: React.FC = () => {
                           {ec.impact}
                         </span>
                       </td>
+                      <td className="py-2.5 px-3 text-right text-emerald-300">{ec.actual || "—"}</td>
                       <td className="py-2.5 px-3 text-right text-white">{ec.forecast || "—"}</td>
                       <td className="py-2.5 px-3 text-right text-gray-400">{ec.previous || "—"}</td>
                     </tr>

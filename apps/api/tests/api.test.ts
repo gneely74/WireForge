@@ -239,20 +239,28 @@ describe("WireForge Backend API Test Suite", () => {
     expect(Array.isArray(body.losers)).toBe(true);
   });
 
-  it("GET /v1/calendars/earnings returns earnings schedule", async () => {
+  it("GET /v1/calendars/earnings returns earnings schedule or explicit unavailable state", async () => {
     const res = await app.request("/v1/calendars/earnings");
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Array.isArray(body.data)).toBe(true);
-    expect(body.data.length).toBeGreaterThan(0);
+    expect(typeof body.count).toBe("number");
+    if (body.error) {
+      expect(body.error).toBe("CALENDARFORGE_UNAVAILABLE");
+      expect(body.source).toBe("unreachable");
+    }
   });
 
-  it("GET /v1/calendars/economic returns economic calendar releases", async () => {
+  it("GET /v1/calendars/economic returns economic calendar releases or explicit unavailable state", async () => {
     const res = await app.request("/v1/calendars/economic");
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Array.isArray(body.data)).toBe(true);
-    expect(body.data.length).toBeGreaterThan(0);
+    expect(typeof body.count).toBe("number");
+    if (body.error) {
+      expect(body.error).toBe("CALENDARFORGE_UNAVAILABLE");
+      expect(body.source).toBe("unreachable");
+    }
   });
 
   it("GET /v1/ecosystem/status returns health of sibling services", async () => {
