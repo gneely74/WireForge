@@ -1,0 +1,278 @@
+/**
+ * Forge UI v0.2.0 — WireForge Full-Shell Theme & Global Suite Strip.
+ *
+ * Defaults to Morningstar Classic Light (`#f4eee1` warm parchment canvas, `#ffffff`
+ * cards, `#fbf8f1` subtle elevated chrome, Oxford Navy `#002040` ink accents) when
+ * `html.forge-shell-active` is present. Preserves instant rollback via `?FORGE_UI_SHELL=0`.
+ */
+
+html.forge-shell-active,
+html.forge-shell-active[data-theme="morningstar"] {
+  color-scheme: light;
+  --canvas: #f4eee1;
+  --surface: #ffffff;
+  --surface-alt: #fbf8f1;
+  --ink: #1a1208;
+  --muted: #5c5448;
+  --line: #e2dbce;
+  --line-strong: #c8bfaa;
+  --accent: #002040;
+  --on-accent: #ffffff;
+  --tint: #eee8da;
+  --sans: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --title: "Newsreader", Georgia, serif;
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+html.forge-shell-active[data-theme="bloomberg"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #161b22;
+  --surface-alt: #0d1117;
+  --ink: #e6edf3;
+  --muted: #9aa7b5;
+  --line: #30363d;
+  --line-strong: #484f58;
+  --accent: #f59e0b;
+  --on-accent: #111111;
+  --tint: #21262d;
+  --sans: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --title: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+html.forge-shell-active[data-theme="modern"] {
+  color-scheme: light;
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --accent: #2563eb;
+  --on-accent: #ffffff;
+  --tint: #eff6ff;
+  --sans: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --title: "Inter", system-ui, -apple-system, sans-serif;
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+html.forge-shell-active[data-theme="cyber"] {
+  color-scheme: dark;
+  --canvas: #020617;
+  --surface: #0f172a;
+  --surface-alt: #080f23;
+  --ink: #e2e8f0;
+  --muted: #94a3b8;
+  --line: #1e293b;
+  --line-strong: #334155;
+  --accent: #38bdf8;
+  --on-accent: #020617;
+  --tint: #0c2740;
+  --sans: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --title: "Inter", system-ui, -apple-system, sans-serif;
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+html.forge-shell-active .forge-shell-root {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+
+html.forge-shell-active .forge-shell-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+html.forge-shell-active .forge-shell-inner > .h-screen {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+html.forge-shell-active body {
+  background-color: var(--canvas) !important;
+  color: var(--ink) !important;
+  font-family: var(--sans);
+}
+
+html.forge-shell-active [class*="bg-[#0"] {
+  background-color: var(--canvas) !important;
+}
+
+html.forge-shell-active [class*="bg-[#1"]:not([class*="10b981"]) {
+  background-color: var(--surface) !important;
+}
+
+html.forge-shell-active [class*="bg-[#2"] {
+  background-color: var(--surface-alt) !important;
+}
+
+html.forge-shell-active .bg-gray-800,
+html.forge-shell-active .bg-gray-800\/50,
+html.forge-shell-active .bg-gray-800\/60,
+html.forge-shell-active .bg-gray-700,
+html.forge-shell-active .bg-gray-600 {
+  background-color: var(--tint) !important;
+}
+
+html.forge-shell-active [class*="border-[#"],
+html.forge-shell-active .border-gray-700,
+html.forge-shell-active .border-gray-700\/30,
+html.forge-shell-active .border-gray-700\/40 {
+  border-color: var(--line) !important;
+}
+
+html.forge-shell-active .text-\[\#d1d4dc\],
+html.forge-shell-active .text-gray-100,
+html.forge-shell-active .text-gray-200,
+html.forge-shell-active .text-gray-300 {
+  color: var(--ink) !important;
+}
+
+html.forge-shell-active .text-gray-400,
+html.forge-shell-active .text-gray-500,
+html.forge-shell-active .text-gray-600 {
+  color: var(--muted) !important;
+}
+
+html.forge-shell-active[data-theme="morningstar"] .text-white:not([class*="bg-"]),
+html.forge-shell-active[data-theme="modern"] .text-white:not([class*="bg-"]) {
+  color: var(--ink) !important;
+}
+
+.forge-global-strip {
+  position: relative;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  flex-shrink: 0;
+  padding: 6px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--sans);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.forge-global-strip__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.forge-global-strip__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--title);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.forge-global-strip__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.forge-global-strip__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.forge-global-strip__nav::-webkit-scrollbar {
+  display: none;
+}
+
+.forge-global-strip__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.forge-global-strip__link:hover {
+  background: var(--tint);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.forge-global-strip__link[aria-current="page"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.forge-global-strip__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.forge-global-strip__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.forge-global-strip__select {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.forge-global-strip__link:focus-visible,
+.forge-global-strip__select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
