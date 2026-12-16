@@ -1,0 +1,52 @@
+/* Scoped Forge UI v0.1.0-alpha.1 styles for the WireForge NewsWire pilot. */
+@import "./vendor/forge-ui-v0.1.0-alpha.1/tokens.css";
+@import "./vendor/forge-ui-v0.1.0-alpha.1/primitives.css";
+
+[data-forge-ui="wire"].forge-ui-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--body);
+}
+
+[data-forge-ui="wire"] .forge-wire-bar {
+  min-height: 40px;
+  padding: 4px 12px;
+  flex-wrap: wrap;
+}
+
+[data-forge-ui="wire"] .forge-wire-meta,
+[data-forge-ui="wire"] .forge-wire-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-forge-ui="wire"] .forge-wire-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+[data-forge-ui="wire"] .forge-wire-select {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+[data-forge-ui="wire"] .forge-wire-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}

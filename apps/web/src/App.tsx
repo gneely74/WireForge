@@ -1,6 +1,8 @@
 import React, { useEffect } from "react";
 import { Header } from "./components/Header.js";
 import { NewsWire } from "./components/NewsWire.js";
+import { ForgeWireSurface } from "./components/ForgeWireSurface.js";
+import { FORGE_UI_V1_WIRE_FLAG, resolveForgeUiFlag } from "./lib/forgeUiFlags.js";
 import { OptionsFlow } from "./components/OptionsFlow.js";
 import { SignalsScanner } from "./components/SignalsScanner.js";
 import { CorporateCalendar } from "./components/CorporateCalendar.js";
@@ -14,8 +16,24 @@ import { BiotechDetailModal } from "./components/BiotechDetailModal.js";
 import { useWireWebSocket } from "./hooks/useWireWebSocket.js";
 import { useWireForgeStore } from "./store/wireforge-store.js";
 
+/**
+ * Root WireForge terminal application.
+ * Wraps the live NewsWire feed in {@link ForgeWireSurface} only when the
+ * default-off `FORGE_UI_V1_WIRE` surface flag is enabled.
+ */
 export const App: React.FC = () => {
   const { isConnected } = useWireWebSocket();
+  const wireEnvFlag = (import.meta as unknown as { env?: Record<string, string | undefined> })
+    .env?.VITE_FORGE_UI_V1_WIRE;
+  const forgeWireEnabled = resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, wireEnvFlag);
+  const renderNewsWire = () =>
+    forgeWireEnabled ? (
+      <ForgeWireSurface isConnected={isConnected}>
+        <NewsWire />
+      </ForgeWireSurface>
+    ) : (
+      <NewsWire />
+    );
   const {
     activeTab,
     setNewsArticles,
@@ -134,14 +152,14 @@ export const App: React.FC = () => {
       <main className="flex-1 flex overflow-hidden">
         {activeTab === "split" && (
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 h-full overflow-hidden">
-            <NewsWire />
+            {renderNewsWire()}
             <OptionsFlow />
           </div>
         )}
 
         {activeTab === "news" && (
           <div className="flex-1 h-full overflow-hidden">
-            <NewsWire />
+            {renderNewsWire()}
           </div>
         )}
 

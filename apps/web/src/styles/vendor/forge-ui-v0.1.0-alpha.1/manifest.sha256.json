@@ -1,0 +1,17 @@
+{
+  "version": "0.1.0-alpha.1",
+  "files": {
+    "tokens.css": {
+      "sha256": "722553e1761a2e5afafaba65293e2f456c66fdb9d7f7cd6a071c8bebc42d94a0",
+      "bytes": 2114
+    },
+    "theme-bootstrap.js": {
+      "sha256": "832bbc521ac758ec87cd19733def4132d85f80343afc6bcbf2ac7cd4bbd981cb",
+      "bytes": 4519
+    },
+    "primitives.css": {
+      "sha256": "ec4207fe13e8f3ed99472957754ac4e579eb9493731319012278c6a3ee96f1d0",
+      "bytes": 2208
+    }
+  }
+}

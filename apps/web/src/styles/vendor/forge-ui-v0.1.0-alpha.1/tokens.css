@@ -1,0 +1,90 @@
+/* Forge UI v0.1.0-alpha.1 — Scoped Semantic Tokens.
+ * No global resets; scope roots under [data-forge-ui] / .forge-ui-root when embedding alongside legacy CSS.
+ */
+.forge-ui-root,
+.forge-ui-root[data-theme="morningstar"],
+[data-forge-ui],
+[data-forge-ui][data-theme="morningstar"] {
+  color-scheme: light;
+  --canvas: #f4eee1;
+  --surface: #fff;
+  --ink: #1a1208;
+  --muted: #655d50;
+  --line: #e2dbce;
+  --accent: #002040;
+  --on-accent: #ffffff;
+  --tint: #eef2f5;
+  --gain: #126637;
+  --loss: #a32222;
+  --warning: #864500;
+  --sans: Inter, system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --title: Newsreader, Georgia, serif;
+  --body: var(--sans);
+  --row: 44px;
+  --radius: 8px;
+  --panel-radius: 12px;
+  --gap: 16px;
+  --pad-outer: 24px;
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.forge-ui-root[data-theme="bloomberg"],
+[data-forge-ui][data-theme="bloomberg"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #161b22;
+  --ink: #e6edf3;
+  --muted: #b3bfcc;
+  --line: #35404c;
+  --accent: #f59e0b;
+  --on-accent: #111111;
+  --tint: #31291f;
+  --gain: #46e1aa;
+  --loss: #ff8897;
+  --warning: #ffce71;
+  --title: var(--mono);
+  --body: var(--mono);
+}
+
+.forge-ui-root[data-theme="modern"],
+[data-forge-ui][data-theme="modern"] {
+  color-scheme: light;
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: #dbe3ef;
+  --accent: #1d4ed8;
+  --on-accent: #ffffff;
+  --tint: #edf3ff;
+  --gain: #086849;
+  --loss: #b91c1c;
+  --warning: #884700;
+  --title: var(--sans);
+  --body: var(--sans);
+}
+
+.forge-ui-root[data-theme="cyber"],
+[data-forge-ui][data-theme="cyber"] {
+  color-scheme: dark;
+  --canvas: #020617;
+  --surface: #0f172a;
+  --ink: #e2e8f0;
+  --muted: #a5b6ce;
+  --line: #293752;
+  --accent: #38bdf8;
+  --on-accent: #020617;
+  --tint: #112d43;
+  --gain: #5eead4;
+  --loss: #fda4af;
+  --warning: #fcd34d;
+  --title: var(--sans);
+  --body: var(--sans);
+}
+
+.forge-ui-root[data-density="compact"],
+[data-forge-ui][data-density="compact"] {
+  --row: 32px;
+  --gap: 12px;
+}
