@@ -29,13 +29,14 @@ describe("WireForge resolveForgeUiFlag", () => {
     }
   });
 
-  it("defaults off and toggles via env, localStorage, and query params", () => {
-    expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, undefined, "")).toBe(false);
-    expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, "1", "")).toBe(true);
+  it("defaults on and supports rollback via env, localStorage, and query params", () => {
+    expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, undefined, "")).toBe(true);
     expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, "0", "")).toBe(false);
+    expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, "1", "")).toBe(true);
 
-    storageMap.set(`forge-ui:flag:${FORGE_UI_V1_WIRE_FLAG}`, "1");
-    expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, "0", "")).toBe(true);
+    storageMap.set(`forge-ui:flag:${FORGE_UI_V1_WIRE_FLAG}`, "0");
+    expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, "1", "")).toBe(false);
+    expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, "0", `?${FORGE_UI_V1_WIRE_FLAG}=1`)).toBe(true);
     expect(resolveForgeUiFlag(FORGE_UI_V1_WIRE_FLAG, "1", `?${FORGE_UI_V1_WIRE_FLAG}=0`)).toBe(false);
   });
 });

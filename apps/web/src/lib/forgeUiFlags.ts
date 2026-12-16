@@ -1,12 +1,12 @@
 /**
  * @file forgeUiFlags.ts
- * @description Default-off per-surface feature-flag helpers for WireForge (`FORGE_UI_V1_WIRE`).
+ * @description Per-surface feature-flag helpers for WireForge (`FORGE_UI_V1_WIRE`).
  *
- * Precedence:
+ * Precedence (default-ON after Gate 5 promotion):
  *   1. URL query parameter (`?<FLAG_NAME>=1|0|true|false`)
  *   2. `localStorage.getItem("forge-ui:flag:<FLAG_NAME>")`
- *   3. Build-time environment default (`envDefault`)
- *   4. Safe default `false` (baseline NewsWire shell untouched)
+ *   3. Build-time environment override (`envDefault`)
+ *   4. Default `true` (rolls back to baseline NewsWire shell when set to `"0"`)
  */
 
 /** Canonical surface flag guarding the WireForge NewsWire Forge UI wrapper. */
@@ -71,5 +71,5 @@ export function resolveForgeUiFlag(
     // Blocked storage preserves default-off behavior.
   }
 
-  return parseFlagToggle(envDefault) ?? false;
+  return parseFlagToggle(envDefault) ?? true;
 }
