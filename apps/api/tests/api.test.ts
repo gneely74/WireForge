@@ -1,7 +1,38 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import app from "../src/index.js";
 import { globalOptionsScanner } from "../src/services/options-scanner.js";
 import { globalSignalsMonitor } from "../src/services/signals-monitor.js";
+
+// Stub fetch before app imports start polling. Unlisted feeds stay offline.
+vi.hoisted(() => {
+  vi.stubGlobal("fetch", async (url: string) => {
+    const { pathname } = new URL(url);
+    if (pathname === "/api/2/streams/trending.json") return Response.json({ messages: [] });
+    if (pathname === "/api/macro/rates") {
+      const terms = ["M1", "M3", "M6", "Y1", "Y2", "Y3", "Y5", "Y7", "Y10", "Y20", "Y30"];
+      const tenors = terms.map((term, i) => ({ term, rate: 3 + i / 10 }));
+      return Response.json({
+        success: true,
+        rates: { SOFR: 3, ...Object.fromEntries(tenors.map(t => [`TREASURY_${t.term}`, t.rate])) },
+        tenors,
+        spreads: { spread10y2y: 0.4, isInverted10y2y: false },
+      });
+    }
+    if (pathname === "/stablecoins") {
+      const supply = [100, 50, 10, 5, 3];
+      return Response.json({
+        peggedAssets: ["USDT", "USDC", "DAI", "USDS", "USDe"].map((symbol, i) => ({
+          id: String(i), name: symbol, symbol, price: 1, circulating: { peggedUSD: supply[i] * 1e9 },
+        })),
+      });
+    }
+    if (pathname === "/stablecoincharts/all") {
+      return Response.json([{ date: 1735689600, totalCirculatingUSD: { peggedUSD: 168e9 } }]);
+    }
+    throw new Error("Offline API test");
+  });
+});
+afterAll(() => vi.unstubAllGlobals());
 
 describe("WireForge Backend API Test Suite", () => {
   it("GET /v1/health returns 200 and ok status", async () => {
@@ -287,7 +318,7 @@ describe("WireForge Backend API Test Suite", () => {
     expect(Array.isArray(body.data)).toBe(true);
   });
 
-  it("GET /v1/macro/stablecoins returns authentic live stablecoin status", async () => {
+  it("GET /v1/macro/stablecoins returns stablecoin status", async () => {
     const res = await app.request("/v1/macro/stablecoins");
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -303,7 +334,7 @@ describe("WireForge Backend API Test Suite", () => {
     expect(body.data.history["30D"].length).toBeGreaterThan(0);
   });
 
-  it("GET /v1/macro/indicators includes authentic stablecoin supply", async () => {
+  it("GET /v1/macro/indicators includes stablecoin supply", async () => {
     const res = await app.request("/v1/macro/indicators");
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -313,7 +344,7 @@ describe("WireForge Backend API Test Suite", () => {
     expect(sc.current_value).toBeGreaterThan(150);
   });
 
-  it("GET /v1/macro/yield-curve returns authentic SOFR and U.S. Treasury curve", async () => {
+  it("GET /v1/macro/yield-curve returns SOFR and U.S. Treasury curve", async () => {
     const res = await app.request("/v1/macro/yield-curve");
     expect(res.status).toBe(200);
     const body = await res.json();

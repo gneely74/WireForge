@@ -57,7 +57,7 @@ it.each([[100, 0], [null, 100]])(
   },
 );
 
-it("returns 503 during an outage and retries the same query on recovery", async () => {
+it("returns a sanitized 503 during an outage and retries the same query on recovery", async () => {
   const app = new Hono().route("/v1/biotech", biotechRouter);
   const path = "/v1/biotech/cash-runway";
   const upstream = vi.fn().mockRejectedValue(new Error("offline"));
@@ -65,10 +65,15 @@ it("returns 503 during an outage and retries the same query on recovery", async 
 
   const unavailable = await app.request(path);
   expect(unavailable.status).toBe(503);
-  expect(await unavailable.json()).toMatchObject({
+  // Pin the entire envelope so neither internal endpoints nor exception details can leak.
+  expect(await unavailable.json()).toEqual({
+    data: [],
+    count: 0,
+    source: "ValueForge",
+    updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
     error: "CASH_RUNWAY_UNAVAILABLE",
-    message: expect.stringMatching(/\S/),
-    actionable: expect.stringContaining("ValueForge"),
+    message: "Cash runway data is temporarily unavailable.",
+    actionable: "Check ValueForge availability and retry the request.",
   });
 
   upstream.mockResolvedValue(Response.json({

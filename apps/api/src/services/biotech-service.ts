@@ -1516,15 +1516,15 @@ export class BiotechService {
         source: "ValueForge SEC 10-K/10-Q Balance Sheet Engine",
         updatedAt: new Date().toISOString(),
       };
-    } catch (err: any) {
+    } catch {
       return {
         data: [],
         count: 0,
         source: "ValueForge",
         updatedAt: new Date().toISOString(),
         error: "CASH_RUNWAY_UNAVAILABLE",
-        message: `Failed to calculate cash runway: ${err.message}`,
-        actionable: "Ensure ValueForge on 192.168.74.105:4000 is accessible.",
+        message: "Cash runway data is temporarily unavailable.",
+        actionable: "Check ValueForge availability and retry the request.",
       };
     }
   }
