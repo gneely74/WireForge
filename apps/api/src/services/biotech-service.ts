@@ -1407,7 +1407,9 @@ export class BiotechService {
    * 5. Sorts by danger biotechs ascending (< 6 mo), followed by funded biotechs (6-36+ mo), and self-funded.
    *
    * @param options Query filters including dangerOnly flag and cache bypass.
-   * @returns Structured list of BiotechCashRunwayItem records.
+   * @returns Positive runway estimates (minimum 0.1 months) or 999 for self-funded
+   * companies. Indeterminate estimates are omitted. An empty ValueForge directory
+   * yields an uncached CASH_RUNWAY_UNAVAILABLE for the cash-runway route (HTTP 503).
    */
   async getCashRunway(options: {
     page?: number;
@@ -1431,6 +1433,10 @@ export class BiotechService {
 
     try {
       await this.ensureHealthcareDirectory();
+
+      if (this.healthcareDirectory.length === 0) {
+        throw new Error("ValueForge returned no healthcare directory data.");
+      }
 
       const items: BiotechCashRunwayItem[] = [];
 
@@ -1458,14 +1464,18 @@ export class BiotechService {
         let months = 0;
         let isSelfFunded = false;
 
-        if (burn > 0) {
-          months = Number((cash / burn).toFixed(1));
+        if (burn > 0 && cash > 0) {
+          months = Math.max(0.1, Number((cash / burn).toFixed(1)));
         } else if (cash > 0 && (cfo > 0 || netInc > 0)) {
           isSelfFunded = true;
           months = 999; // Sentinel for Positive OCF / Self-Funded
         }
 
-        const danger = months > 0 && months < 6;
+        if (!Number.isFinite(months) || months <= 0) {
+          continue;
+        }
+
+        const danger = months < 6;
 
         if (options.dangerOnly && !danger) {
           continue;
